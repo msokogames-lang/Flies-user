@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>إدارة المشتركين</title>
+  <style>
+    :root {
+      --primary: #14532d;
+      --primary-light: #166534;
+      --bg: #f3f5f4;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --info: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 85px; }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 16px 10px; }
+    .header-actions { display: flex; gap: 10px; }
+    .icon-btn { width: 42px; height: 42px; border-radius: 14px; background: var(--card); border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.05); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .user-info { text-align: left; }
+    .greeting { font-size: 13px; color: var(--muted); }
+    .username { font-size: 20px; font-weight: 800; color: #111827; margin: 2px 0; }
+    .network-name { font-size: 13px; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+    .offline-badge { display: inline-flex; align-items: center; gap: 6px; background: #fef3c7; color: #92400e; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+    .offline-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+
+    /* Views */
+    .view { display: none; padding: 0 16px; }
+    .view.active { display: block; }
+
+    /* Cards */
+    .card { background: var(--card); border-radius: 22px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 14px; }
+
+    /* Stats Overview */
+    .stats-grid { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .circle-box { width: 125px; height: 125px; border-radius: 50%; border: 12px solid #e5e7eb; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+    .circle-num { font-size: 28px; font-weight: 800; color: #111827; }
+    .circle-label { font-size: 13px; color: var(--muted); }
+    .status-list { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .status-row { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 4px 6px; border-radius: 10px; transition: background 0.15s; }
+    .status-row:active { background: #f3f4f6; }
+    .status-left { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+    .status-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .status-count { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+
+    /* Finance Grid */
+    .finance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .fin-card { background: var(--card); border-radius: 20px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); cursor: pointer; }
+    .fin-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 14px; color: var(--muted); font-weight: 600; }
+    .fin-amount { font-size: 20px; font-weight: 800; color: #111827; margin-bottom: 6px; direction: ltr; text-align: right; }
+    .fin-sub { font-size: 12px; color: var(--muted); }
+
+    /* Revenue Card */
+    .tabs-pill { display: flex; background: #f3f4f6; border-radius: 16px; padding: 4px; margin-bottom: 14px; }
+    .tab-pill-btn { flex: 1; border: none; background: transparent; padding: 10px; border-radius: 13px; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .tab-pill-btn.active { background: var(--primary); color: #fff; }
+    .period-btns { display: flex; gap: 8px; margin-bottom: 16px; }
+    .period-btn { border: none; background: #f3f4f6; color: var(--muted); padding: 7px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .period-btn.active { background: var(--primary); color: #fff; }
+    .rev-footer { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 18px; color: var(--primary); }
+
+    /* Search & Filter */
+    .search-box { width: 100%; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); font-size: 15px; margin-bottom: 12px; outline: none; }
+    .filter-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .chip { border: none; background: var(--card); color: var(--text); padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+    .chip.active { background: var(--primary); color: #fff; }
+
+    /* Subscriber List */
+    .sub-card { background: var(--card); border-radius: 18px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .sub-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .sub-name { font-size: 16px; font-weight: 800; color: #111827; }
+    .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .b-active { background: #dcfce7; color: #166534; }
+    .b-expired { background: #fee2e2; color: #991b1b; }
+    .b-soon { background: #fef3c7; color: #92400e; }
+    .b-nonet { background: #e0e7ff; color: #3730a3; }
+    .sub-meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .sub-actions { display: flex; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .btn-sm { flex: 1; border: none; padding: 8px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-pay { background: #dcfce7; color: #166534; }
+    .btn-edit { background: #f3f4f6; color: #374151; }
+    .btn-del { background: #fee2e2; color: #991b1b; flex: 0.5; }
+
+    /* Floating Add Button */
+    .fab { position: fixed; bottom: 82px; left: 18px; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; border: none; font-size: 28px; box-shadow: 0 4px 14px rgba(20,83,45,0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 90; }
+
+    /* Bottom Nav */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; justify-content: space-around; padding: 10px 0 12px; border-top: 1px solid var(--border); z-index: 100; }
+    .nav-item { border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .nav-item.active { color: var(--primary); }
+    .nav-icon { font-size: 20px; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; justify-content: center; z-index: 200; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--card); width: 100%; max-width: 500px; border-radius: 24px 24px 0 0; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+    .form-control { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); font-size: 14px; outline: none; background: #f9fafb; }
+    .btn-primary { width: 100%; padding: 13px; border: none; border-radius: 14px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="user-info">
+      <div class="greeting">مساء الخير</div>
+      <div class="username" id="displayAdmin">admin@ad</div>
+      <div class="network-name"><span>🏢</span> <span id="displayNet">سوبرنت</span></div>
+      <div class="offline-badge"><span class="offline-dot"></span> يعمل أوفلاين (محلي)</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openSettings()" title="الإعدادات">⚙️</button>
+      <button class="icon-btn" onclick="showAlerts()" title="التنبيهات">🔔</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: Dashboard -->
+  <div id="view-home" class="view active">
+    <div class="card">
+      <div class="stats-grid">
+        <div class="circle-box" onclick="goToSubscribers('all')">
+          <div class="circle-num" id="stat-total">0</div>
+          <div class="circle-label">مشترك</div>
+        </div>
+        <div class="status-list">
+          <div class="status-row" onclick="goToSubscribers('active')">
+            <div class="status-left"><span class="status-icon" style="background:#dcfce7;color:#16a34a;">✓</span> نشط</div>
+            <div class="status-count"><span id="stat-active">0</span> ‹</div>
+          </div>
+          <div class="status-row" onclick="goToSubscribers('expired')">
+            <div class="status-left"><span class="status-icon" style="background:#fee2e2;color:#dc2626;">⊘</span> منتهي</div>
+            <div class="status-count" style="color:#dc2626;"><span id="stat-expired">0</span> ‹</div>
+          </div>
+          <div class="status-row" onclick="goToSubscribers('soon')">
+            <div class="status-left"><span class="status-icon" style="background:#fef3c7;color:#d97706;">⚠</span> قربوا الانتهاء</div>
+            <div class="status-count" style="color:#d97706;"><span id="stat-soon">0</span> ‹</div>
+          </div>
+          <div class="status-row" onclick="goToSubscribers('nonet')">
+            <div class="status-left"><span class="status-icon" style="background:#e0e7ff;color:#4f46e5;">📡</span> بدون نت</div>
+            <div class="status-count" style="color:#4f46e5;"><span id="stat-nonet">0</span> ‹</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="finance-grid">
+      <div class="fin-card" onclick="switchView('home')">
+        <div class="fin-header"><span>الرصيد</span> <span>💼</span></div>
+        <div class="fin-amount"><span id="fin-balance">0</span> <small>IQD</small></div>
+        <div class="fin-sub">⭐ <span id="fin-payments">0</span> عملية دفع</div>
+      </div>
+      <div class="fin-card" onclick="switchView('debts')">
+        <div class="fin-header"><span>المدينون</span> <span>💳</span></div>
+        <div class="fin-amount" style="color:#b45309;"><span id="fin-debt">0</span> <small>IQD</small></div>
+        <div class="fin-sub">👥 <span id="fin-debtors">0</span> مشترك</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs-pill">
+        <button class="tab-pill-btn active" id="tab-rev" onclick="setRevTab('rev')">الإيرادات</button>
+        <button class="tab-pill-btn" id="tab-pkg" onclick="setRevTab('pkg')">توزيع الباقات</button>
+      </div>
+      <div id="rev-content">
+        <div class="rev-footer">
+          <span>• إجمالي المقبوضات</span>
+          <span id="rev-total">0 IQD</span>
+        </div>
+      </div>
+      <div id="pkg-content" style="display:none; font-size:14px; color:var(--text);"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: Subscribers -->
+  <div id="view-subs" class="view">
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 ابحث بالاسم، الهاتف، أو البرج..." oninput="renderSubscribers()">
+    <div class="filter-chips">
+      <button class="chip active" data-filter="all" onclick="setFilter('all', this)">الكل</button>
+      <button class="chip" data-filter="active" onclick="setFilter('active', this)">نشط</button>
+      <button class="chip" data-filter="expired" onclick="setFilter('expired', this)">منتهي</button>
+      <button class="chip" data-filter="soon" onclick="setFilter('soon', this)">قربوا الانتهاء</button>
+      <button class="chip" data-filter="nonet" onclick="setFilter('nonet', this)">بدون نت</button>
+    </div>
+    <div id="subs-list"></div>
+  </div>
+
+  <!-- VIEW 3: Debtors -->
+  <div id="view-debts" class="view">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-weight:700;">إجمالي الديون المستحقة:</span>
+      <span id="debts-page-total" style="font-weight:800; color:#dc2626; font-size:18px;">0 IQD</span>
+    </div>
+    <div id="debts-list"></div>
+  </div>
+
+  <!-- Floating Add Button -->
+  <button class="fab" onclick="openSubModal()" title="إضافة مشترك">+</button>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="switchView('home')">
+      <span class="nav-icon">🏠</span>
+      <span>الرئيسية</span>
+    </button>
+    <button class="nav-item" id="nav-subs" onclick="switchView('subs')">
+      <span class="nav-icon">👥</span>
+      <span>المشتركين</span>
+    </button>
+    <button class="nav-item" id="nav-debts" onclick="switchView('debts')">
+      <span class="nav-icon">💳</span>
+      <span>الديون</span>
+    </button>
+  </div>
+
+  <!-- Add/Edit Subscriber Modal -->
+  <div class="modal-overlay" id="subModal">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="modalTitle">إضافة مشترك جديد</span>
+        <button onclick="closeModal('subModal')" style="border:none;background:none;font-size:22px;cursor:pointer;">✕</button>
+      </div>
+      <input type="hidden" id="subId">
+      <div class="form-group">
+        <label>اسم المشترك *</label>
+        <input type="text" id="subName" class="form-control" placeholder="مثال: علي حسن">
+      </div>
+      <div class="form-group">
+        <label>رقم الهاتف</label>
+        <input type="tel" id="subPhone" class="form-control" placeholder="077...">
+      </div>
+      <div class="form-group">
+        <label>البرج / المنطقة</label>
+        <input type="text" id="subTower" class="form-control" placeholder="مثال: برج السليمانية">
+      </div>
+      <div class="form-group">
+        <label>الباقة (السعر بالدينار)</label>
+        <select id="subPackage" class="form-control" onchange="autoFillPrice()">
+          <option value="إيرثلينك|35000">إيرثلينك (35,000 د.ع)</option>
+          <option value="الحياة|30000">الحياة (30,000 د.ع)</option>
+          <option value="باقة خاصة|45000">باقة خاصة (45,000 د.ع)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>الحالة</label>
+        <select id="subStatus" class="form-control">
+          <option value="active">نشط</option>
+          <option value="soon">قرب الانتهاء</option>
+          <option value="expired">منتهي</option>
+          <option value="nonet">بدون نت</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>الدين المتبقي (IQD)</label>
+        <input type="number" id="subDebt" class="form-control" value="0">
+      </div>
+      <button class="btn-primary" onclick="saveSubscriber()">حفظ المشترك</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <div class="modal-title">
+        <span>إعدادات التطبيق</span>
+        <button onclick="closeModal('settingsModal')" style="border:none;background:none;font-size:22px;cursor:pointer;">✕</button>
+      </div>
+      <div class="form-group">
+        <label>اسم المدير</label>
+        <input type="text" id="setAdmin" class="form-control">
+      </div>
+      <div class="form-group">
+        <label>اسم الشبكة</label>
+        <input type="text" id="setNet" class="form-control">
+      </div>
+      <button class="btn-primary" onclick="saveSettings()">حفظ الإعدادات</button>
+      <button class="btn-primary" style="background:#dc2626;margin-top:12px;" onclick="resetBalance()">تصفير الرصيد (بداية شهر جديد)</button>
+    </div>
+  </div>
+
+  <script>
+    let subscribers = JSON.parse(localStorage.getItem('subs_data') || '[]');
+    let finance = JSON.parse(localStorage.getItem('fin_data') || '{"balance":0,"payments":0}');
+    let settings = JSON.parse(localStorage.getItem('set_data') || '{"admin":"admin@ad","net":"سوبرنت"}');
+    let currentFilter = 'all';
+
+    function saveAll() {
+      localStorage.setItem('subs_data', JSON.stringify(subscribers));
+      localStorage.setItem('fin_data', JSON.stringify(finance));
+      localStorage.setItem('set_data', JSON.stringify(settings));
+      updateUI();
+    }
+
+    function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+    function updateUI() {
+      document.getElementById('displayAdmin').textContent = settings.admin;
+      document.getElementById('displayNet').textContent = settings.net;
+
+      const total = subscribers.length;
+      const active = subscribers.filter(s => s.status === 'active').length;
+      const expired = subscribers.filter(s => s.status === 'expired').length;
+      const soon = subscribers.filter(s => s.status === 'soon').length;
+      const nonet = subscribers.filter(s => s.status === 'nonet').length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-active').textContent = active;
+      document.getElementById('stat-expired').textContent = expired;
+      document.getElementById('stat-soon').textContent = soon;
+      document.getElementById('stat-nonet').textContent = nonet;
+
+      const debtors = subscribers.filter(s => Number(s.debt) > 0);
+      const totalDebt = debtors.reduce((sum, s) => sum + Number(s.debt), 0);
+
+      document.getElementById('fin-balance').textContent = fmt(finance.balance);
+      document.getElementById('fin-payments').textContent = finance.payments;
+      document.getElementById('fin-debt').textContent = fmt(totalDebt);
+      document.getElementById('fin-debtors').textContent = debtors.length;
+      document.getElementById('rev-total').textContent = fmt(finance.balance) + ' IQD';
+      document.getElementById('debts-page-total').textContent = fmt(totalDebt) + ' IQD';
+
+      // Package distribution
+      const pkgs = {};
+      subscribers.forEach(s => { pkgs[s.pkgName] = (pkgs[s.pkgName] || 0) + 1; });
+      const pkgHtml = Object.keys(pkgs).length
+        ? Object.entries(pkgs).map(([k,v]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>${k}</span><b>${v} مشترك</b></div>`).join('')
+        : '<div style="text-align:center;color:#6b7280;">لا يوجد مشتركين بعد</div>';
+      document.getElementById('pkg-content').innerHTML = pkgHtml;
+
+      renderSubscribers();
+      renderDebtors();
+    }
+
+    function statusBadge(st) {
+      if (st === 'active') return '<span class="badge b-active">نشط</span>';
+      if (st === 'expired') return '<span class="badge b-expired">منتهي</span>';
+      if (st === 'soon') return '<span class="badge b-soon">قرب الانتهاء</span>';
+      return '<span class="badge b-nonet">بدون نت</span>';
+    }
+
+    function renderSubscribers() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const list = subscribers.filter(s => {
+        const matchFilter = currentFilter === 'all' || s.status === currentFilter;
+        const matchSearch = !q || s.name.toLowerCase().includes(q) || (s.phone||'').includes(q) || (s.tower||'').toLowerCase().includes(q);
+        return matchFilter && matchSearch;
+      });
+      const container = document.getElementById('subs-list');
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-state">لا يوجد مشتركين حالياً.<br>اضغط على زر <b>(+)</b> بالأسفل لإضافة مشترك.</div>';
+        return;
+      }
+      container.innerHTML = list.map(s => `
+        <div class="sub-card">
+          <div class="sub-top">
+            <div class="sub-name">${s.name}</div>
+            ${statusBadge(s.status)}
+          </div>
+          <div class="sub-meta">
+            <span>📶 ${s.pkgName} (${fmt(s.pkgPrice)})</span>
+            ${s.tower ? `<span>📡 ${s.tower}</span>` : ''}
+            ${s.phone ? `<span>📞 ${s.phone}</span>` : ''}
+            ${Number(s.debt) > 0 ? `<span style="color:#dc2626;font-weight:700;">💳 دين: ${fmt(s.debt)} IQD</span>` : ''}
+          </div>
+          <div class="sub-actions">
+            <button class="btn-sm btn-pay" onclick="paySubscriber('${s.id}')">💵 تسديد / تجديد</button>
+            <button class="btn-sm btn-edit" onclick="openSubModal('${s.id}')">✏️ تعديل</button>
+            <button class="btn-sm btn-del" onclick="deleteSubscriber('${s.id}')">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDebtors() {
+      const list = subscribers.filter(s => Number(s.debt) > 0);
+      const container = document.getElementById('debts-list');
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-state">لا توجد ديون مسجلة حالياً 🎉</div>';
+        return;
+      }
+      container.innerHTML = list.map(s => `
+        <div class="sub-card">
+          <div class="sub-top">
+            <div class="sub-name">${s.name}</div>
+            <span style="color:#dc2626;font-weight:800;">${fmt(s.debt)} IQD</span>
+          </div>
+          <div class="sub-meta">
+            ${s.tower ? `<span>📡 ${s.tower}</span>` : ''}
+            ${s.phone ? `<span>📞 ${s.phone}</span>` : ''}
+          </div>
+          <div class="sub-actions">
+            <button class="btn-sm btn-pay" onclick="clearDebt('${s.id}')">✅ تسديد الدين بالكامل</button>
+            <button class="btn-sm btn-edit" onclick="openSubModal('${s.id}')">✏️ تعديل</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchView(v) {
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + v).classList.add('active');
+      document.getElementById('nav-' + v).classList.add('active');
+    }
+
+    function goToSubscribers(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.filter === filter));
+      switchView('subs');
+      renderSubscribers();
+    }
+
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderSubscribers();
+    }
+
+    function setRevTab(t) {
+      document.getElementById('tab-rev').classList.toggle('active', t === 'rev');
+      document.getElementById('tab-pkg').classList.toggle('active', t === 'pkg');
+      document.getElementById('rev-content').style.display = t === 'rev' ? 'block' : 'none';
+      document.getElementById('pkg-content').style.display = t === 'pkg' ? 'block' : 'none';
+    }
+
+    function openSubModal(id = '') {
+      document.getElementById('subId').value = id;
+      if (id) {
+        const s = subscribers.find(x => x.id === id);
+        document.getElementById('modalTitle').textContent = 'تعديل بيانات المشترك';
+        document.getElementById('subName').value = s.name;
+        document.getElementById('subPhone').value = s.phone || '';
+        document.getElementById('subTower').value = s.tower || '';
+        document.getElementById('subPackage').value = `${s.pkgName}|${s.pkgPrice}`;
+        document.getElementById('subStatus').value = s.status;
+        document.getElementById('subDebt').value = s.debt || 0;
+      } else {
+        document.getElementById('modalTitle').textContent = 'إضافة مشترك جديد';
+        document.getElementById('subName').value = '';
+        document.getElementById('subPhone').value = '';
+        document.getElementById('subTower').value = '';
+        document.getElementById('subStatus').value = 'active';
+        document.getElementById('subDebt').value = 0;
+      }
+      document.getElementById('subModal').classList.add('open');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function saveSubscriber() {
+      const name = document.getElementById('subName').value.trim();
+      if (!name) { alert('يرجى كتابة اسم المشترك'); return; }
+      const id = document.getElementById('subId').value;
+      const [pkgName, pkgPrice] = document.getElementById('subPackage').value.split('|');
+      const obj = {
+        id: id || Date.now().toString(),
+        name,
+        phone: document.getElementById('subPhone').value.trim(),
+        tower: document.getElementById('subTower').value.trim(),
+        pkgName,
+        pkgPrice: Number(pkgPrice),
+        status: document.getElementById('subStatus').value,
+        debt: Number(document.getElementById('subDebt').value) || 0
+      };
+      if (id) {
+        const idx = subscribers.findIndex(x => x.id === id);
+        subscribers[idx] = obj;
+      } else {
+        subscribers.unshift(obj);
+      }
+      closeModal('subModal');
+      saveAll();
+    }
+
+    function paySubscriber(id) {
+      const s = subscribers.find(x => x.id === id);
+      const amount = prompt(`أدخل المبلغ المستلم من (${s.name}) بالدينار:`, s.debt > 0 ? s.debt : s.pkgPrice);
+      if (amount === null) return;
+      const num = Number(amount);
+      if (isNaN(num) || num <= 0) return;
+      finance.balance += num;
+      finance.payments += 1;
+      if (s.debt > 0) s.debt = Math.max(0, s.debt - num);
+      s.status = 'active';
+      saveAll();
+    }
+
+    function clearDebt(id) {
+      const s = subscribers.find(x => x.id === id);
+      if (!confirm(`تأكيد استلام مبلغ ${fmt(s.debt)} IQD من ${s.name}؟`)) return;
+      finance.balance += Number(s.debt);
+      finance.payments += 1;
+      s.debt = 0;
+      saveAll();
+    }
+
+    function deleteSubscriber(id) {
+      if (!confirm('هل أنت متأكد من حذف هذا المشترك؟')) return;
+      subscribers = subscribers.filter(x => x.id !== id);
+      saveAll();
+    }
+
+    function openSettings() {
+      document.getElementById('setAdmin').value = settings.admin;
+      document.getElementById('setNet').value = settings.net;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function saveSettings() {
+      settings.admin = document.getElementById('setAdmin').value.trim() || 'admin@ad';
+      settings.net = document.getElementById('setNet').value.trim() || 'سوبرنت';
+      closeModal('settingsModal');
+      saveAll();
+    }
+
+    function resetBalance() {
+      if (!confirm('تصفير الرصيد وعدد عمليات الدفع لبداية شهر جديد؟')) return;
+      finance = { balance: 0, payments: 0 };
+      closeModal('settingsModal');
+      saveAll();
+    }
+
+    function showAlerts() {
+      const expired = subscribers.filter(s => s.status === 'expired').length;
+      const soon = subscribers.filter(s => s.status === 'soon').length;
+      alert(`التنبيهات الحالية:
+• مشتركين منتهي اشتراكهم: ${expired}
+• مشتركين قرب انتهاء اشتراكهم: ${soon}`);
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
