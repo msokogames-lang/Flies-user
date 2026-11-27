@@ -1,150 +1,50 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>إدارة المشتركين</title>
-  <style>
-    :root {
-      --primary: #14532d;
-      --primary-light: #166534;
-      --bg: #f3f5f4;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --danger: #dc2626;
-      --warning: #d97706;
-      --success: #16a34a;
-      --info: #2563eb;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 85px; }
+name: Build Android APK
 
-    /* Header */
-    .header { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 16px 10px; }
-    .header-actions { display: flex; gap: 10px; }
-    .icon-btn { width: 42px; height: 42px; border-radius: 14px; background: var(--card); border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.05); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .user-info { text-align: left; }
-    .greeting { font-size: 13px; color: var(--muted); }
-    .username { font-size: 20px; font-weight: 800; color: #111827; margin: 2px 0; }
-    .network-name { font-size: 13px; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
-    .offline-badge { display: inline-flex; align-items: center; gap: 6px; background: #fef3c7; color: #92400e; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 8px; }
-    .offline-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
-    /* Views */
-    .view { display: none; padding: 0 16px; }
-    .view.active { display: block; }
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    /* Cards */
-    .card { background: var(--card); border-radius: 22px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 14px; }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    /* Stats Overview */
-    .stats-grid { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .circle-box { width: 125px; height: 125px; border-radius: 50%; border: 12px solid #e5e7eb; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
-    .circle-num { font-size: 28px; font-weight: 800; color: #111827; }
-    .circle-label { font-size: 13px; color: var(--muted); }
-    .status-list { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-    .status-row { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 4px 6px; border-radius: 10px; transition: background 0.15s; }
-    .status-row:active { background: #f3f4f6; }
-    .status-left { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
-    .status-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
-    .status-count { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-    /* Finance Grid */
-    .finance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    .fin-card { background: var(--card); border-radius: 20px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); cursor: pointer; }
-    .fin-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 14px; color: var(--muted); font-weight: 600; }
-    .fin-amount { font-size: 20px; font-weight: 800; color: #111827; margin-bottom: 6px; direction: ltr; text-align: right; }
-    .fin-sub { font-size: 12px; color: var(--muted); }
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
-    /* Revenue Card */
-    .tabs-pill { display: flex; background: #f3f4f6; border-radius: 16px; padding: 4px; margin-bottom: 14px; }
-    .tab-pill-btn { flex: 1; border: none; background: transparent; padding: 10px; border-radius: 13px; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
-    .tab-pill-btn.active { background: var(--primary); color: #fff; }
-    .period-btns { display: flex; gap: 8px; margin-bottom: 16px; }
-    .period-btn { border: none; background: #f3f4f6; color: var(--muted); padding: 7px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .period-btn.active { background: var(--primary); color: #fff; }
-    .rev-footer { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 18px; color: var(--primary); }
+      - name: Initialize Capacitor and Add Android
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "إدارة المشتركين" "com.fliesuser.app" --web-dir www
+          npx cap add android
+          npx cap sync android
 
-    /* Search & Filter */
-    .search-box { width: 100%; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); font-size: 15px; margin-bottom: 12px; outline: none; }
-    .filter-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
-    .chip { border: none; background: var(--card); color: var(--text); padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
-    .chip.active { background: var(--primary); color: #fff; }
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-    /* Subscriber List */
-    .sub-card { background: var(--card); border-radius: 18px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-    .sub-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .sub-name { font-size: 16px; font-weight: 800; color: #111827; }
-    .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
-    .b-active { background: #dcfce7; color: #166534; }
-    .b-expired { background: #fee2e2; color: #991b1b; }
-    .b-soon { background: #fef3c7; color: #92400e; }
-    .b-nonet { background: #e0e7ff; color: #3730a3; }
-    .sub-meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
-    .sub-actions { display: flex; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
-    .btn-sm { flex: 1; border: none; padding: 8px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .btn-pay { background: #dcfce7; color: #166534; }
-    .btn-edit { background: #f3f4f6; color: #374151; }
-    .btn-del { background: #fee2e2; color: #991b1b; flex: 0.5; }
-
-    /* Floating Add Button */
-    .fab { position: fixed; bottom: 82px; left: 18px; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; border: none; font-size: 28px; box-shadow: 0 4px 14px rgba(20,83,45,0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 90; }
-
-    /* Bottom Nav */
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; justify-content: space-around; padding: 10px 0 12px; border-top: 1px solid var(--border); z-index: 100; }
-    .nav-item { border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
-    .nav-item.active { color: var(--primary); }
-    .nav-icon { font-size: 20px; }
-
-    /* Modal */
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; justify-content: center; z-index: 200; }
-    .modal-overlay.open { display: flex; }
-    .modal { background: var(--card); width: 100%; max-width: 500px; border-radius: 24px 24px 0 0; padding: 20px; max-height: 90vh; overflow-y: auto; }
-    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
-    .form-control { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); font-size: 14px; outline: none; background: #f9fafb; }
-    .btn-primary { width: 100%; padding: 13px; border: none; border-radius: 14px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; }
-    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
-  </style>
-</head>
-<body>
-
-  <!-- Header -->
-  <div class="header">
-    <div class="user-info">
-      <div class="greeting">مساء الخير</div>
-      <div class="username" id="displayAdmin">admin@ad</div>
-      <div class="network-name"><span>🏢</span> <span id="displayNet">سوبرنت</span></div>
-      <div class="offline-badge"><span class="offline-dot"></span> يعمل أوفلاين (محلي)</div>
-    </div>
-    <div class="header-actions">
-      <button class="icon-btn" onclick="openSettings()" title="الإعدادات">⚙️</button>
-      <button class="icon-btn" onclick="showAlerts()" title="التنبيهات">🔔</button>
-    </div>
-  </div>
-
-  <!-- VIEW 1: Dashboard -->
-  <div id="view-home" class="view active">
-    <div class="card">
-      <div class="stats-grid">
-        <div class="circle-box" onclick="goToSubscribers('all')">
-          <div class="circle-num" id="stat-total">0</div>
-          <div class="circle-label">مشترك</div>
-        </div>
-        <div class="status-list">
-          <div class="status-row" onclick="goToSubscribers('active')">
-            <div class="status-left"><span class="status-icon" style="background:#dcfce7;color:#16a34a;">✓</span> نشط</div>
-            <div class="status-count"><span id="stat-active">0</span> ‹</div>
-          </div>
-          <div class="status-row" onclick="goToSubscribers('expired')">
-            <div class="status-left"><span class="status-icon" style="background:#fee2e2;color:#dc2626;">⊘</span> منتهي</div>
-            <div class="status-count" style="color:#dc2626;"><span id="stat-expired">0</span> ‹</div>
-          </div>
-          <div class="status-row" onclick="goToSubscribers('soon')">
-            <div class="status-left"><span class="status-icon" style="background:#fef3c7;color:#d97706;">⚠</span> قربوا الانتهاء</div>
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+ class="status-left"><span class="status-icon" style="background:#fef3c7;color:#d97706;">⚠</span> قربوا الانتهاء</div>
             <div class="status-count" style="color:#d97706;"><span id="stat-soon">0</span> ‹</div>
           </div>
           <div class="status-row" onclick="goToSubscribers('nonet')">
